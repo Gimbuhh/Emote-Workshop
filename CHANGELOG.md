@@ -2,7 +2,7 @@
 
 All notable changes to Emote Workshop are documented here. Per-version notes are preserved under `release-notes/`. Dates below follow the repository's version commits.
 
-## 1.6 - 2026-10-23
+## v1.6 - 2026-10-23
 
 ### Added
 
@@ -18,7 +18,7 @@ All notable changes to Emote Workshop are documented here. Per-version notes are
 
 Package version: `1.6.0`; Git tag: `v1.6`. [Release notes](release-notes/1.6.md).
 
-## 1.5 - 2026-09-30
+## v1.5 - 2026-09-30
 
 ### Added
 
@@ -27,7 +27,7 @@ Package version: `1.6.0`; Git tag: `v1.6`. [Release notes](release-notes/1.6.md)
 
 Package version: `1.5.0`; Git tag: `v1.5`. [Release notes](release-notes/1.5.md).
 
-## 1.4 - 2026-09-29
+## v1.4 - 2026-09-29
 
 ### Added
 
@@ -36,7 +36,7 @@ Package version: `1.5.0`; Git tag: `v1.5`. [Release notes](release-notes/1.5.md)
 
 Package version: `1.4.0`; Git tag: `v1.4`. [Release notes](release-notes/1.4.md).
 
-## 1.3 - 2026-09-21
+## v1.3 - 2026-09-21
 
 ### Added
 
@@ -63,7 +63,7 @@ Package version: `1.4.0`; Git tag: `v1.4`. [Release notes](release-notes/1.4.md)
 
 Package version: `1.3.0`; Git tag: `v1.3`. [Release notes](release-notes/1.3.md).
 
-## 1.2 - 2026-09-20
+## v1.2 - 2026-09-20
 
 ### Added
 
@@ -92,7 +92,7 @@ Package version: `1.3.0`; Git tag: `v1.3`. [Release notes](release-notes/1.3.md)
 
 Package version: `1.2.0`; Git tag: `v1.2`. [Release notes](release-notes/1.2.md).
 
-## 1.1.1 - 2026-09-19
+## v1.1.1 - 2026-09-19
 
 ### Added
 
@@ -113,7 +113,7 @@ Package version: `1.2.0`; Git tag: `v1.2`. [Release notes](release-notes/1.2.md)
 
 Package version: `1.1.1`; Git tag: `v1.1.1`. [Release notes](release-notes/1.1.1.md).
 
-## 1.1 - 2026-09-17
+## v1.1 - 2026-09-17
 
 ### Added
 
@@ -122,7 +122,7 @@ Package version: `1.1.1`; Git tag: `v1.1.1`. [Release notes](release-notes/1.1.1
 
 Package version: `1.1.0`; Git tag: `v1.1`. [Release notes](release-notes/1.1.md).
 
-## 1.0 - 2026-09-17
+## v1.0 - 2026-09-17
 
 ### Added
 
