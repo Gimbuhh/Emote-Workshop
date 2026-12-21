@@ -186,15 +186,15 @@ const assert = require('node:assert/strict');
       await canvas.hover();
       const scrollY = await page.evaluate(() => window.scrollY);
       await page.mouse.wheel(0, -120);
-      await page.waitForFunction(() => document.querySelector('#zoom').value === '91');
-      assert.equal(await page.locator('#zoom-value').inputValue(), '91');
+      await page.waitForFunction(() => document.querySelector('#zoom').value === '101');
+      assert.equal(await page.locator('#zoom-value').inputValue(), '101');
       assert.equal(await page.evaluate(() => window.scrollY), scrollY);
       await page.mouse.wheel(0, 120);
-      await page.waitForFunction(() => document.querySelector('#zoom').value === '90');
+      await page.waitForFunction(() => document.querySelector('#zoom').value === '100');
       await page.click('#undo');
-      assert.equal(await page.locator('#zoom').inputValue(), '91');
+      assert.equal(await page.locator('#zoom').inputValue(), '101');
       await page.click('#redo');
-      assert.equal(await page.locator('#zoom').inputValue(), '90');
+      assert.equal(await page.locator('#zoom').inputValue(), '100');
       const wheel = (options) =>
         canvas.evaluate((element, options) => {
           const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...options });
@@ -202,30 +202,30 @@ const assert = require('node:assert/strict');
           return event.defaultPrevented;
         }, options);
       for (const [deltaMode, expected] of [
-        [0, 94],
-        [1, 95],
-        [2, 96],
+        [0, 104],
+        [1, 105],
+        [2, 106],
       ]) {
         assert.equal(await wheel({ deltaY: -500, deltaMode }), true);
         assert.equal(await page.locator('#zoom').inputValue(), String(expected));
       }
       for (let index = 0; index < 79; index++) assert.equal(await wheel({ deltaY: -1 }), true);
-      assert.equal(await page.locator('#zoom').inputValue(), '96');
+      assert.equal(await page.locator('#zoom').inputValue(), '106');
       assert.equal(await wheel({ deltaY: -1 }), true);
-      assert.equal(await page.locator('#zoom').inputValue(), '97');
+      assert.equal(await page.locator('#zoom').inputValue(), '107');
       assert.equal(await wheel({ deltaY: -240 }), true);
-      assert.equal(await page.locator('#zoom').inputValue(), '100');
+      assert.equal(await page.locator('#zoom').inputValue(), '110');
       assert.equal(await wheel({ deltaY: 40 }), true);
-      assert.equal(await page.locator('#zoom').inputValue(), '100');
+      assert.equal(await page.locator('#zoom').inputValue(), '110');
       assert.equal(await wheel({ deltaY: 40 }), true);
-      assert.equal(await page.locator('#zoom').inputValue(), '99');
+      assert.equal(await page.locator('#zoom').inputValue(), '109');
       for (const options of [
         { deltaY: 0, deltaX: 120 },
         { deltaY: -120, ctrlKey: true },
         { deltaY: -120, metaKey: true },
       ]) {
         assert.equal(await wheel(options), false);
-        assert.equal(await page.locator('#zoom').inputValue(), '99');
+        assert.equal(await page.locator('#zoom').inputValue(), '109');
       }
       for (const [limit, deltaY] of [
         [300, -120],
@@ -236,16 +236,16 @@ const assert = require('node:assert/strict');
         assert.equal(await wheel({ deltaY }), true);
         assert.equal(await page.locator('#zoom').inputValue(), String(limit));
         await page.click('#undo');
-        assert.equal(await page.locator('#zoom').inputValue(), '99');
+        assert.equal(await page.locator('#zoom').inputValue(), '109');
       }
       await page.locator('#drop-zone').dispatchEvent('wheel', { deltaY: -120 });
-      assert.equal(await page.locator('#zoom').inputValue(), '99');
+      assert.equal(await page.locator('#zoom').inputValue(), '109');
       await page.click('#platform-discord');
-      assert.equal(await page.locator('#zoom').inputValue(), '90');
+      assert.equal(await page.locator('#zoom').inputValue(), '100');
       await wheel({ deltaY: -120 });
-      assert.equal(await page.locator('#zoom').inputValue(), '91');
+      assert.equal(await page.locator('#zoom').inputValue(), '101');
       await page.click('#platform-seventv');
-      assert.equal(await page.locator('#zoom').inputValue(), '99');
+      assert.equal(await page.locator('#zoom').inputValue(), '109');
       await page.waitForFunction(() => !document.querySelector('#export-current').disabled);
       await page.evaluate(() => (window.__delayNextRender = true));
       await page.locator('#file-input').setInputFiles(path.resolve('tests/fixtures/animated.avif'));
@@ -269,6 +269,14 @@ const assert = require('node:assert/strict');
         immediatePreviewURL,
         'Finishing export preparation does not restart initial canvas playback',
       );
+      await page.setViewportSize({ width: 320, height: 720 });
+      assert(
+        await page
+          .locator('.editor .panel-heading')
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+        'Animated canvas controls fit at the minimum supported width',
+      );
+      await page.setViewportSize({ width: 1280, height: 720 });
       assert.equal(
         await page.locator('#animated-canvas-preview').getAttribute('data-frame-index'),
         null,

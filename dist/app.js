@@ -36,7 +36,7 @@
   };
   const modeMap = (fn) => Object.fromEntries(Object.keys(modes).map((key) => [key, fn(key)]));
   const fresh = () => ({
-    zoom: 90,
+    zoom: 100,
     width: 100,
     stretch: 100,
     speed: 100,
@@ -49,6 +49,7 @@
     outline: 0,
     color: '#ffffff',
     brightness: 100,
+    sharpen: false,
   });
   let mode = 'emoji',
     discordMode = 'emoji',
@@ -73,8 +74,7 @@
     compareMode = false,
     comparePlaybackRevision = 0,
     originalFrameURL = '',
-    sourcePreviewURL = '',
-    linkImportBusy = false;
+    sourcePreviewURL = '';
   let animationRanges = modeMap(() => ({ start: 0, end: 1 }));
   const playback = {
     editor: { playing: true, timer: 0, revision: 0, frameIndex: 0, frameURL: '' },
@@ -124,6 +124,7 @@
     const locked = importing || exporting;
     $('framing').disabled = !source || locked;
     $('finish').disabled = !source || locked;
+    $('presets').disabled = !source || locked;
     $('animation-trim').disabled = !source || !source.animated || locked;
     for (const id of ['trim-range', 'trim-start-handle', 'trim-end-handle'])
       $(id).disabled = !source?.animated || locked;
@@ -172,8 +173,8 @@
           : 'Crop the canvas to visible artwork.';
     $('fill').textContent = 'Fill';
     $('fill').title = square
-      ? 'Enlarge without stretching. Artwork beyond the square is cropped.'
-      : 'Fill the canvas without changing the artwork’s proportions.';
+      ? 'Recenter and scale to cover the canvas. Edges may be cropped.'
+      : 'Recenter at 100% and keep the artwork’s proportions.';
   }
   function fillZoom(s) {
     const original = effectiveBounds(s),
@@ -183,6 +184,11 @@
       };
     if (mode === 'seventv') return 100;
     return Math.min(300, (Math.max(b.w, b.h) / Math.max(1, Math.min(b.w, b.h))) * 100);
+  }
+  function fitZoom(outline) {
+    // drawArtwork measures the outline radius against a 128 px canvas.
+    // Reserve both edges and round down to a whole slider step.
+    return Math.floor(100 * (1 - (2 * outline) / 128));
   }
   function syncSliderValue(key, value) {
     const range = $(key),
@@ -199,6 +205,7 @@
       syncSliderValue(key, key === 'zoom' ? Math.round(s[key]) : s[key]);
     }
     $('outline-color').value = s.color;
+    $('sharpen').setAttribute('aria-pressed', String(s.sharpen));
     $('flip').setAttribute('aria-pressed', String(s.flip));
     $('trim').setAttribute('aria-pressed', String(s.trim));
     $('auto-fill').setAttribute('aria-pressed', String(s.autoFill));
@@ -442,6 +449,7 @@
     $('compare-converted').setAttribute('aria-pressed', String(next === 'converted'));
   }
   function setCompareMode(active) {
+    resetSplit();
     compareMode = Boolean(active && source && outputMedia.length);
     if (compareMode) clearSourcePlaybackPreview();
     $('compare-toggle').setAttribute('aria-pressed', String(compareMode));
@@ -547,7 +555,7 @@
         const index = Math.round((i * (total - 1)) / Math.max(1, count - 1)),
           result = await engine.call('previewFrame', {
             index,
-            state: { ...fresh(), zoom: 100 },
+            state: fresh(),
             size: 96,
             height: 96,
           });
@@ -581,6 +589,8 @@
       const animatedCanvas = $('animated-canvas-preview');
       animatedCanvas.src = url;
       animatedCanvas.dataset.frameIndex = String(index);
+      $('seek-frame').value = index + 1;
+      $('frame-readout').textContent = 'Frame ' + (index + 1);
       animatedCanvas.hidden = false;
       $('editor-canvas').classList.add('playback-hidden');
       if (original?.blob && compareMode) {
@@ -686,6 +696,16 @@
       return;
     }
     if (isEditor) {
+      const seek = $('seek-frame');
+      seek.min = animationRange().start + 1;
+      seek.max = animationRange().end + 1;
+      player.frameIndex = Math.min(
+        animationRange().end,
+        Math.max(animationRange().start, player.frameIndex),
+      );
+      seek.value = player.frameIndex + 1;
+      $('frame-readout').textContent =
+        sourcePreviewURL && player.playing ? 'Playing' : 'Frame ' + seek.value;
       const animatedCanvas = $('animated-canvas-preview'),
         media = outputMedia[0];
       if (media) {
@@ -823,6 +843,7 @@
     applyPlayback('preview', true);
   }
   function invalidate() {
+    resetSplit();
     ++previewRevision;
     clearTimeout(previewTimer);
     stopPlaybackClocks();
@@ -833,6 +854,8 @@
     busy = Boolean(source);
     $('export-status').textContent = source ? 'Preparing export…' : 'Waiting for an image';
     $('animation-toggle').hidden = true;
+    $('seek-frame').min = animationRange().start + 1;
+    $('seek-frame').max = animationRange().end + 1;
     $('editor-animation-toggle').hidden = true;
     $('animated-canvas-preview').hidden = true;
     $('animated-canvas-preview').removeAttribute('src');
@@ -903,9 +926,10 @@
     $('seventv-export-control').hidden = mode !== 'seventv';
     $('type-emoji').setAttribute('aria-pressed', String(mode === 'emoji'));
     $('type-sticker').setAttribute('aria-pressed', String(mode === 'sticker'));
+    const size = outputSizes()[0];
     $('destination-hint').textContent =
       mode === 'emoji'
-        ? `${outputSizes()[0]} × ${outputSizes()[0]} px · ${modes[mode].hint}`
+        ? `${size} × ${size} px · ${modes[mode].hint}${size === 256 ? ' · Discord recommends 128 × 128.' : ''}`
         : modes[mode].hint;
     $('export-label').textContent = modes[mode].export;
     $('canvas-title').textContent = source ? modes[mode].label : 'Canvas';
@@ -918,7 +942,7 @@
     if (source) renderPreview();
   }
   async function importImage(file) {
-    if (!file || importing || exporting || linkImportBusy || !engine) return;
+    if (!file || importing || exporting || downloading() || !engine) return;
     importing = true;
     clearSourcePlaybackPreview();
     setCompareMode(false);
@@ -983,11 +1007,8 @@
       $('canvas-title').textContent = modes[mode].label;
       syncControls();
       drawEditor();
-      toast(
-        loaded.sampled
-          ? `${loaded.type} ready. Using ${loaded.decodedFrames} optimized frames.`
-          : 'Media ready.',
-      );
+      if (loaded.sampled)
+        toast(`${loaded.type} ready. Using ${loaded.decodedFrames} optimized frames.`);
     } catch (error) {
       showError(error.message);
     } finally {
@@ -1009,251 +1030,47 @@
       }
     }
   }
-  const sevenTvIdPattern = /^(?:[a-f\d]{24}|[0-9A-HJKMNP-TV-Z]{26})$/i,
-    linkDownloadTimeout = 30000;
-  function sevenTvEmoteId(value) {
-    let url;
-    try {
-      url = new URL(value.trim());
-    } catch {
-      return '';
-    }
-    if (url.protocol !== 'https:') return '';
-    const host = url.hostname.toLowerCase().replace(/^www\./, '');
-    const match =
-      host === '7tv.app'
-        ? url.pathname.match(/^\/emotes\/([^/]+)\/?$/)
-        : host === 'cdn.7tv.app'
-          ? url.pathname.match(/^\/emote\/([^/]+)\/(?:[1-4]x\.(?:avif|gif|png|webp))\/?$/i)
-          : null;
-    return match && sevenTvIdPattern.test(match[1]) ? match[1] : '';
-  }
-  function openImportDialog() {
-    if (importing || exporting || linkImportBusy || $('import-dialog').open) return;
-    $('seventv-link').value = '';
-    $('twitter-link').value = '';
-    $('link-import-status').textContent = 'Choose a link to import.';
-    $('twitter-import-hint').textContent =
-      'Public post or video.twimg.com MP4 link. Imported as video; export as GIF.';
-    $('link-import-status').classList.remove('error');
-    $('import-dialog').showModal();
-  }
-  function setLinkImportBusy(value) {
-    linkImportBusy = value;
-    for (const control of $('import-dialog').querySelectorAll('input, select, button'))
-      control.disabled = value;
-  }
-  async function importLink(label, download) {
-    const status = $('link-import-status');
-    setLinkImportBusy(true);
-    status.classList.remove('error');
-    const controller = new AbortController(),
-      timeout = setTimeout(() => controller.abort(), linkDownloadTimeout);
-    try {
-      const file = await download(controller.signal, status);
-      clearTimeout(timeout);
-      setLinkImportBusy(false);
-      $('import-dialog').close();
-      await importImage(file);
-    } catch (error) {
-      const detail =
-        error.name === 'AbortError'
-          ? `${label} took longer than 30 seconds to respond.`
-          : error instanceof TypeError
-            ? 'The media could not be downloaded. Check your connection or browse for a saved file.'
-            : error.message;
-      status.textContent = `Could not import that ${label}. ${detail}`;
-      status.classList.add('error');
-    } finally {
-      clearTimeout(timeout);
-      setLinkImportBusy(false);
-    }
-  }
-  async function downloadLinkFile(url, name, type, label, signal) {
-    const response = await fetch(url, {
-      signal,
-      credentials: 'omit',
-      redirect: 'error',
-      referrerPolicy: 'no-referrer',
-    });
-    if (!response.ok) throw new Error(`${label} returned ${response.status}.`);
-    return new File([await linkMediaBlob(response, label)], name, { type });
-  }
-  async function importSevenTvLink(value, requestedSize, requestedFormat) {
-    if (linkImportBusy || importing || exporting || !engine) return;
-    const id = sevenTvEmoteId(value);
-    if (!id) {
-      $('link-import-status').textContent =
-        'Paste a valid 7tv.app emote or cdn.7tv.app emote link.';
-      $('link-import-status').classList.add('error');
-      $('seventv-link').focus();
-      return;
-    }
-    const formats = {
-        avif: 'image/avif',
-        webp: 'image/webp',
-        gif: 'image/gif',
-        png: 'image/png',
-      },
-      size = ['1', '2', '3', '4'].includes(requestedSize) ? requestedSize : '4',
-      format = Object.hasOwn(formats, requestedFormat) ? requestedFormat : 'avif';
-    await importLink('7TV emote', (signal, status) => {
-      status.textContent = `Downloading the ${size}x ${format.toUpperCase()}…`;
-      return downloadLinkFile(
-        `https://cdn.7tv.app/emote/${id}/${size}x.${format}`,
-        `7tv_${id}.${format}`,
-        formats[format],
-        '7TV emote',
-        signal,
-      );
-    });
-  }
-  function twitterMediaUrl(value) {
-    try {
-      const url = new URL(value);
-      if (
-        url.protocol === 'https:' &&
-        url.hostname === 'video.twimg.com' &&
-        !url.username &&
-        !url.password &&
-        !url.port &&
-        /^\/(?:tweet_video|ext_tw_video|amplify_video)\/.+\.mp4$/i.test(url.pathname)
-      ) {
-        url.hash = '';
-        return url.href;
-      }
-    } catch {}
-    return '';
-  }
-  function twitterPost(value) {
-    try {
-      const url = new URL(value.trim()),
-        host = url.hostname.replace(/^(?:www|mobile|m)\./, ''),
-        match = url.pathname.match(
-          /^\/(?:(?:[a-z0-9_]+|i\/web)\/status|i\/status|statuses)\/([1-9]\d{0,19})(?:\/(?:video|photo)\/([1-9]\d?))?\/?$/i,
-        );
-      if (
-        url.protocol === 'https:' &&
-        ['x.com', 'twitter.com'].includes(host) &&
-        !url.username &&
-        !url.password &&
-        !url.port &&
-        match
-      )
-        return { id: match[1], index: match[2] || '' };
-    } catch {}
-    return null;
-  }
-  async function linkMediaBlob(response, label) {
-    const limit = 100 * 1024 * 1024;
-    if (Number(response.headers.get('content-length')) > limit) {
-      await response.body?.cancel();
-      throw new Error(`The ${label} is larger than 100 MB.`);
-    }
-    const reader = response.body.getReader(),
-      chunks = [];
-    let bytes = 0;
-    try {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        bytes += value.byteLength;
-        if (bytes > limit) {
-          await reader.cancel();
-          throw new Error(`The ${label} is larger than 100 MB.`);
-        }
-        chunks.push(value);
-      }
-    } finally {
-      reader.releaseLock();
-    }
-    if (!bytes) throw new Error(`The ${label} is empty.`);
-    return new Blob(chunks);
-  }
-  async function importTwitterLink(value) {
-    if (linkImportBusy || importing || exporting || !engine) return;
-    let mediaUrl = twitterMediaUrl(value.trim());
-    const post = twitterPost(value),
-      status = $('link-import-status');
-    status.classList.remove('error');
-    if (!mediaUrl && !post) {
-      status.textContent =
-        'Paste a valid x.com or twitter.com post link, or a video.twimg.com MP4 link.';
-      status.classList.add('error');
-      $('twitter-link').focus();
-      return;
-    }
-    await importLink('Twitter/X media', async (signal, status) => {
-      if (post) {
-        status.textContent = 'Finding the Twitter/X GIF or video…';
-        const query = new URLSearchParams({ id: post.id, media: post.index }),
-          response = await fetch(`https://emotes.gimba.uk/api/twitter?${query}`, {
-            signal,
-            credentials: 'omit',
-            redirect: 'error',
-            referrerPolicy: 'no-referrer',
-            headers: { 'X-Emote-Workshop-Import': 'twitter' },
-          });
-        if (!response.headers.get('content-type')?.includes('application/json')) {
-          throw new Error(
-            'The Twitter/X import service is unavailable. Try again or use a direct MP4 link or saved file.',
-          );
-        }
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || `Twitter/X returned ${response.status}.`);
-        mediaUrl = twitterMediaUrl(data.mediaUrl);
-        if (!mediaUrl) throw new Error('Twitter/X did not provide a supported MP4 link.');
-      }
-      status.textContent = 'Downloading the Twitter/X animation…';
-      const name = post
-        ? `twitter_${post.id}${post.index ? `_${post.index}` : ''}.mp4`
-        : `twitter_${new URL(mediaUrl).pathname.split('/').pop()}`;
-      return downloadLinkFile(mediaUrl, name, 'video/mp4', 'Twitter/X media', signal);
-    });
-  }
-  for (const id of ['import-top', 'empty-import', 'replace'])
-    $(id).addEventListener('click', openImportDialog);
-  $('browse-files').addEventListener('click', () => {
-    $('import-dialog').close();
-    $('file-input').click();
-  });
-  $('import-dialog').addEventListener('click', (event) => {
-    if (event.target === $('import-dialog') && !linkImportBusy) $('import-dialog').close();
-  });
-  $('import-dialog').addEventListener('cancel', (event) => {
-    if (linkImportBusy) event.preventDefault();
-  });
-  for (const [input, button] of [
-    ['seventv-link', 'import-seventv'],
-    ['twitter-link', 'import-twitter'],
-  ]) {
-    $(input).addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter') return;
-      event.preventDefault();
-      if (!linkImportBusy) $('import-dialog').querySelector('form').requestSubmit($(button));
-    });
-  }
-  $('import-dialog')
-    .querySelector('form')
-    .addEventListener('submit', (event) => {
-      if (event.submitter?.value === 'cancel') {
-        if (linkImportBusy) event.preventDefault();
-        return;
-      }
-      event.preventDefault();
-      if (event.submitter?.id === 'import-twitter') {
-        importTwitterLink($('twitter-link').value);
-      } else
-        importSevenTvLink(
-          $('seventv-link').value,
-          $('seventv-size').value,
-          $('seventv-format').value,
-        );
-    });
-  $('file-input').addEventListener('change', (e) => {
-    importImage(e.target.files[0]);
-    e.target.value = '';
-  });
+  setupPresets(
+    $,
+    fresh(),
+    () => clone(state()),
+    (next) => {
+      if (!source || importing || exporting) return;
+      beginEdit();
+      states[mode] = next;
+      syncControls();
+      schedulePreview();
+    },
+  );
+  const resetSplit = setupSplitView(
+    $,
+    async () => {
+      const output = outputs[0],
+        dimensions = editorSize(),
+        animated = source.animated;
+      if (!output || busy) throw new Error('No export ready');
+      const before = await engine.call('previewFrame', {
+        index: animated ? animationRange().start : 0,
+        state: clone(state()),
+        size: dimensions.width,
+        height: dimensions.height,
+      });
+      return { before: before.blob, after: output.blob, animated };
+    },
+    (active) => {
+      if (!source?.animated) return;
+      if (active) {
+        stopPlaybackClock('editor');
+        $('seek-frame').value = animationRange().start + 1;
+        $('frame-readout').textContent = 'Frame ' + (animationRange().start + 1);
+      } else if (compareMode && playback.editor.playing) applyPlayback('editor', true);
+    },
+  );
+  const downloading = setupImports(
+    $,
+    () => Boolean(engine && !importing && !exporting),
+    importImage,
+  );
   let dragDepth = 0;
   const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
   document.addEventListener('dragstart', (e) => {
@@ -1320,6 +1137,14 @@
       playback[surface].playing = !playback[surface].playing;
       applyPlayback(surface, compareMode && surface === 'editor' && playback[surface].playing);
     };
+  $('seek-frame').oninput = () => {
+    if (!source?.animated || importing || exporting) return;
+    const index = Number($('seek-frame').value) - 1;
+    if (compareMode) setCompareMode(false);
+    playback.editor.playing = false;
+    playback.editor.frameIndex = index;
+    applyPlayback('editor', true);
+  };
   $('compare-toggle').onclick = () => setCompareMode(!compareMode);
   $('converted-size-toggle').onclick = () => {
     const actual = $('converted-wrap').classList.toggle('actual-size');
@@ -1551,7 +1376,10 @@
         beginEdit();
         started = true;
       }
+      const followFit =
+        key === 'outline' && !state().autoFill && state().zoom === fitZoom(state().outline);
       state()[key] = Number($(key).value);
+      if (followFit) state().zoom = fitZoom(state().outline);
       if ((key === 'width' || key === 'stretch') && state().autoFill)
         state().zoom = fillZoom(state());
       syncControls();
@@ -1574,14 +1402,18 @@
   });
   const change = (fn) => {
     if (!source || importing || exporting) return;
+    const current = state(),
+      next = { ...current };
+    fn(next);
+    if (Object.keys(next).every((key) => next[key] === current[key])) return;
     beginEdit();
-    fn(state());
+    states[mode] = next;
     syncControls();
     schedulePreview();
   };
   $('fit').onclick = () =>
     change((s) => {
-      s.zoom = 90;
+      s.zoom = fitZoom(s.outline);
       s.x = 0;
       s.y = 0;
     });
@@ -1616,6 +1448,10 @@
       s.y = 0;
     });
   };
+  $('sharpen').onclick = () =>
+    change((s) => {
+      s.sharpen = !s.sharpen;
+    });
   $('flip').onclick = () =>
     change((s) => {
       s.flip = !s.flip;
@@ -1724,7 +1560,9 @@
           ? 1
           : key === 'end-frame'
             ? source?.frameDelays?.length || 2
-            : fresh()[key];
+            : key === 'zoom'
+              ? fitZoom(state().outline)
+              : fresh()[key];
       commitSliderValue(key, value);
     });
   }
@@ -1743,7 +1581,11 @@
   $('undo').onclick = () => undo();
   $('redo').onclick = () => undo(true);
   document.addEventListener('keydown', (e) => {
-    if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (
+      e.target.matches('textarea, input:not([type=range]):not([type=color])') ||
+      e.target.isContentEditable
+    )
+      return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       undo(e.shiftKey);
@@ -1763,9 +1605,10 @@
     if (!source || importing || exporting || e.button !== 0) return;
     e.preventDefault();
     canvas.focus();
-    beginEdit();
     const rect = canvas.getBoundingClientRect();
     dragGesture = {
+      started: false,
+      settings: state(),
       id: e.pointerId,
       x: e.clientX,
       y: e.clientY,
@@ -1778,7 +1621,15 @@
     showGuides(state().x === 0, state().y === 0);
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (!dragGesture || dragGesture.id !== e.pointerId) return;
+    if (
+      !dragGesture ||
+      dragGesture.id !== e.pointerId ||
+      dragGesture.settings !== state() ||
+      importing ||
+      exporting
+    )
+      return;
+    if (!dragGesture.started && e.clientX === dragGesture.x && e.clientY === dragGesture.y) return;
     const thresholdX = 6 / dragGesture.width,
       thresholdY = 6 / dragGesture.height;
     let x = Math.max(
@@ -1793,6 +1644,11 @@
       snapY = Math.abs(y) <= thresholdY;
     if (snapX) x = 0;
     if (snapY) y = 0;
+    if (x === state().x && y === state().y) return;
+    if (!dragGesture.started) {
+      beginEdit();
+      dragGesture.started = true;
+    }
     state().x = x;
     state().y = y;
     showGuides(snapX, snapY);

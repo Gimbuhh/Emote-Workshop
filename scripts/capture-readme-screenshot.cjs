@@ -7,13 +7,14 @@ const version = require('../package.json').version,
 (async () => {
   const browser = await launchBrowser();
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1080 } });
     await page.goto(pathToFileURL(path.resolve('dist/index.html')).href);
     await page.click('#sample');
     await page.waitForFunction(() => !document.querySelector('#export-current').disabled);
-    await page.locator('#emoji-size').selectOption('256');
-    await page.waitForFunction(() => !document.querySelector('#export-current').disabled);
     await page.click('#compare-toggle');
+    await page.click('#split-toggle');
+    await page.waitForSelector('#split-view');
+    await page.locator('#split-position').blur();
     await page.evaluate(() => {
       document.querySelector('#toast').hidden = true;
       document.querySelector('.app-header').scrollIntoView();

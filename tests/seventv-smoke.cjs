@@ -407,7 +407,7 @@ const { readFileSync } = require('node:fs');
       await page.click('#platform-seventv');
       assert.equal(await page.locator('#zoom').inputValue(), '125');
       await page.click('#undo');
-      assert.equal(await page.locator('#zoom').inputValue(), '90');
+      assert.equal(await page.locator('#zoom').inputValue(), '100');
       await page.waitForFunction(() => !document.querySelector('#export-current').disabled);
       assert.equal(
         await page

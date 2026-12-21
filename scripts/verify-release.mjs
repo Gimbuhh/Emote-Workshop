@@ -32,6 +32,13 @@ assert(
 const notesPath = `release-notes/${displayVersion}.md`;
 assert(existsSync(resolve(root, notesPath)), `${notesPath} is missing.`);
 
+const screenshot = `docs/images/emote-workshop-${tag}.png`;
+assert(
+  existsSync(resolve(root, screenshot)),
+  `Missing ${screenshot}. Run npm run docs:screenshot.`,
+);
+assert(read('README.md').includes(`](${screenshot})`), `README.md must reference ${screenshot}.`);
+
 const changelog = read('CHANGELOG.md');
 const changelogHeading = changelog.match(
   new RegExp(`^## v${displayVersion.replaceAll('.', '\\.')} - (\\d{4}-\\d{2}-\\d{2})$`, 'm'),
@@ -49,6 +56,10 @@ for (const path of ['dist/index.html', 'Emote Workshop.html']) {
   assert(
     new RegExp(`>v${escapedVersion}</a\\s*>`).test(content),
     `${path} does not display v${displayVersion}.`,
+  );
+  assert(
+    content.includes(`aria-label="${tag}, view changelog`),
+    `${path} has a stale accessible version label.`,
   );
   assert(content.includes(`href="${changelogUrl}"`), `${path} does not link to the changelog.`);
 }

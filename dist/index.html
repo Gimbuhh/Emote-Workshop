@@ -18,6 +18,8 @@
     <script src="vendor/jszip.min.js" defer></script>
     <script src="sample.js" defer></script>
     <script src="engine.js" defer></script>
+    <script src="imports.js" defer></script>
+    <script src="workspace.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -80,8 +82,8 @@
           href="https://github.com/Gimbuhh/Emote-Workshop/blob/main/CHANGELOG.md"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="v1.6 — view changelog on GitHub (opens in a new tab)"
-          >v1.6</a
+          aria-label="v1.7, view changelog on GitHub (opens in a new tab)"
+          >v1.7</a
         >
       </div>
       <div class="header-actions">
@@ -107,10 +109,12 @@
       <div id="message" class="message" role="status" aria-live="polite" hidden></div>
       <div class="workspace">
         <aside class="settings panel" aria-label="Image settings">
-          <section class="setting-section destination-section">
-            <div class="section-title">
-              <h2>Destination</h2>
-            </div>
+          <div class="preset-row">
+            <strong>Settings</strong
+            ><button id="presets" class="button small quiet" disabled>Presets</button>
+          </div>
+          <details open class="setting-section destination-section">
+            <summary>Destination</summary>
             <div class="segmented" aria-label="Platform">
               <button id="platform-discord" aria-pressed="true">Discord</button
               ><button id="platform-seventv" aria-pressed="false">7TV</button
@@ -123,19 +127,17 @@
             <label id="emoji-size-control" class="export-format-control">
               Emoji size
               <select id="emoji-size">
-                <option value="128" selected>128 × 128</option>
-                <option value="256">256 × 256</option>
+                <option value="128" selected>128 × 128 (recommended)</option>
+                <option value="256">256 × 256 (larger export)</option>
               </select>
             </label>
             <p id="destination-hint" class="muted destination-hint">
               One file for messages and reactions.
             </p>
-          </section>
+          </details>
 
-          <section class="setting-section">
-            <div class="section-title">
-              <h2>Framing</h2>
-            </div>
+          <details open class="setting-section">
+            <summary>Framing</summary>
             <fieldset id="framing" disabled>
               <button id="center" class="button center-button">
                 <svg><use href="#i-center" /></svg>Center image
@@ -150,7 +152,7 @@
                       min="10"
                       max="300"
                       step="1"
-                      value="90"
+                      value="100"
                       data-slider-value="zoom"
                       aria-label="Scale percent"
                       title="Enter an exact scale"
@@ -160,16 +162,21 @@
                     type="button"
                     class="value-reset"
                     data-reset-slider="zoom"
-                    aria-label="Reset scale to 90 percent"
-                    title="Reset scale to 90%"
+                    aria-label="Reset scale and keep the current position"
+                    title="Reset scale to 100% without moving the artwork. Leave room for any outline."
                   >
                     <svg aria-hidden="true"><use href="#i-rotate" /></svg>
                   </button>
                 </span>
               </div>
-              <input type="range" id="zoom" min="10" max="300" step="1" value="90" />
+              <input type="range" id="zoom" min="10" max="300" step="1" value="100" />
               <div class="tool-row two">
-                <button id="fit" class="button small">Fit</button
+                <button
+                  id="fit"
+                  class="button small"
+                  title="Recenter the artwork and reset scale to 100%. Leave room for any outline."
+                >
+                  Fit</button
                 ><button id="fill" class="button small">Fill</button>
               </div>
               <div class="control-label">
@@ -306,12 +313,10 @@
                 </button>
               </div>
             </fieldset>
-          </section>
+          </details>
 
-          <section class="setting-section">
-            <div class="section-title">
-              <h2>Appearance</h2>
-            </div>
+          <details open class="setting-section">
+            <summary>Appearance</summary>
             <fieldset id="finish" disabled>
               <div class="control-label">
                 <label for="outline">Outline</label>
@@ -373,8 +378,16 @@
                 </span>
               </div>
               <input type="range" id="brightness" min="50" max="150" step="1" value="100" />
+              <button type="button" class="toggle-control" id="sharpen" aria-pressed="false">
+                <span
+                  ><strong>Sharpen export</strong
+                  ><small
+                    >Boost fine detail at the final size. Check the result in Compare.</small
+                  ></span
+                ><span class="toggle-track" aria-hidden="true"><span></span></span>
+              </button>
             </fieldset>
-          </section>
+          </details>
         </aside>
 
         <section class="editor panel" aria-labelledby="canvas-title">
@@ -422,6 +435,26 @@
           </div>
           <div id="drop-zone" class="stage" aria-busy="false" data-compare-side="converted">
             <div class="compare-shell">
+              <div class="compare-tools">
+                <button class="button small quiet" id="split-toggle" aria-pressed="false">
+                  Split view</button
+                ><span id="split-note"></span>
+              </div>
+              <div id="split-view" hidden>
+                <div class="split-labels"><span>Editing preview</span><span>Export</span></div>
+                <div class="split-images">
+                  <canvas id="split-before"></canvas><canvas id="split-after"></canvas>
+                  <div class="split-divider"></div>
+                  <input
+                    id="split-position"
+                    type="range"
+                    min="0"
+                    max="100"
+                    value="50"
+                    aria-label="Reveal editing preview over export"
+                  />
+                </div>
+              </div>
               <div class="compare-mobile-switch" aria-label="Comparison view">
                 <button id="compare-original" aria-pressed="false">Original</button>
                 <button id="compare-converted" aria-pressed="true">Converted</button>
@@ -468,8 +501,9 @@
                         ><svg><use href="#i-image" /></svg
                         ><span
                           ><svg aria-hidden="true"><use href="#i-plus" /></svg></span></span
-                      ><strong>Import media</strong><span>Drop, paste, or click to browse</span
-                      ><small>Files, 7TV, or Twitter/X links · Up to 100 MB</small>
+                      ><strong>Import media</strong
+                      ><span>Drop a file, paste an image, or browse</span
+                      ><small>7TV and Twitter/X links supported</small>
                     </button>
                   </div>
                 </figure>
@@ -506,71 +540,12 @@
               <span class="spinner"></span><span id="loading-label">Opening media…</span>
             </div>
           </div>
-          <div class="canvas-caption">
-            <span id="canvas-instruction"
-              >Drag, drop, paste, or import a file. Scroll over the canvas to zoom.</span
-            >
-            <span id="preview-resolution" hidden></span>
-          </div>
-          <section class="size-comparison" aria-label="Original and export file sizes">
-            <div class="comparison-item">
-              <canvas
-                id="original-thumbnail"
-                width="64"
-                height="64"
-                aria-label="Original artwork"
-                hidden
-              ></canvas>
-              <div><span>Original file</span><strong id="original-bytes">—</strong></div>
-            </div>
-            <span class="comparison-arrow" aria-hidden="true">→</span>
-            <div class="comparison-item">
-              <div>
-                <span id="result-size-label">Export</span><strong id="result-bytes">—</strong>
-              </div>
-            </div>
-            <p id="size-change" role="status">Import a file to compare sizes.</p>
-          </section>
           <section id="animation-section" class="setting-section" hidden>
-            <div class="section-title"><h2>Animation</h2></div>
+            <div class="section-title">
+              <h2>Timeline</h2>
+              <output id="frame-readout" aria-live="off"></output>
+            </div>
             <fieldset id="animation-trim">
-              <div class="control-label">
-                <label for="speed">Speed</label>
-                <span class="value-controls">
-                  <span class="numeric-value"
-                    ><input
-                      id="speed-value"
-                      type="number"
-                      min="50"
-                      max="150"
-                      step="1"
-                      value="100"
-                      data-slider-value="speed"
-                      aria-label="Animation speed percent"
-                      title="100% is original speed"
-                    /><span aria-hidden="true">%</span></span
-                  >
-                  <button
-                    type="button"
-                    class="value-reset"
-                    data-reset-slider="speed"
-                    aria-label="Reset animation to original speed"
-                    title="Reset speed to 100%"
-                  >
-                    <svg aria-hidden="true"><use href="#i-rotate" /></svg>
-                  </button>
-                </span>
-              </div>
-              <input
-                type="range"
-                id="speed"
-                min="50"
-                max="150"
-                step="1"
-                value="100"
-                aria-describedby="speed-hint"
-              />
-              <p id="speed-hint" class="muted stretch-hint">Slower ← 100% original → Faster</p>
               <div
                 id="frame-timeline"
                 class="frame-timeline"
@@ -619,67 +594,135 @@
                   <span aria-hidden="true">❯</span>
                 </button>
               </div>
+              <label class="scrub"
+                ><span>Seek</span><input id="seek-frame" type="range" min="1" max="2" value="1"
+              /></label>
               <p id="timeline-status" class="muted stretch-hint">
-                Drag the selection to move it; drag the handles to resize. Arrow keys adjust one
-                frame.
+                Drag the handles to trim or move the selection.
               </p>
-              <div class="control-label">
-                <label for="start-frame">Start frame</label>
-                <span class="value-controls">
-                  <span class="numeric-value"
-                    ><input
-                      id="start-frame-value"
-                      type="number"
-                      min="1"
-                      max="2"
-                      step="1"
-                      value="1"
-                      data-slider-value="start-frame"
-                      aria-label="Start frame number"
-                      title="Enter an exact start frame"
-                  /></span>
-                  <button
-                    type="button"
-                    class="value-reset"
-                    data-reset-slider="start-frame"
-                    aria-label="Reset start to first frame"
-                    title="Reset start to first frame"
-                  >
-                    <svg aria-hidden="true"><use href="#i-rotate" /></svg>
-                  </button>
-                </span>
+              <div class="trim-fields">
+                <div class="control-label">
+                  <label for="start-frame">Start frame</label>
+                  <span class="value-controls">
+                    <span class="numeric-value"
+                      ><input
+                        id="start-frame-value"
+                        type="number"
+                        min="1"
+                        max="2"
+                        step="1"
+                        value="1"
+                        data-slider-value="start-frame"
+                        aria-label="Start frame number"
+                        title="Enter an exact start frame"
+                    /></span>
+                    <button
+                      type="button"
+                      class="value-reset"
+                      data-reset-slider="start-frame"
+                      aria-label="Reset start to first frame"
+                      title="Reset start to first frame"
+                    >
+                      <svg aria-hidden="true"><use href="#i-rotate" /></svg>
+                    </button>
+                  </span>
+                </div>
+                <input type="range" id="start-frame" min="1" max="2" step="1" value="1" hidden />
+                <div class="control-label">
+                  <label for="end-frame">End frame</label>
+                  <span class="value-controls">
+                    <span class="numeric-value"
+                      ><input
+                        id="end-frame-value"
+                        type="number"
+                        min="2"
+                        max="2"
+                        step="1"
+                        value="2"
+                        data-slider-value="end-frame"
+                        aria-label="End frame number"
+                        title="Enter an exact end frame"
+                    /></span>
+                    <button
+                      type="button"
+                      class="value-reset"
+                      data-reset-slider="end-frame"
+                      aria-label="Reset end frame to destination limit"
+                      title="Reset end frame to destination limit"
+                    >
+                      <svg aria-hidden="true"><use href="#i-rotate" /></svg>
+                    </button>
+                  </span>
+                </div>
+                <input type="range" id="end-frame" min="2" max="2" step="1" value="2" hidden />
               </div>
-              <input type="range" id="start-frame" min="1" max="2" step="1" value="1" hidden />
-              <div class="control-label">
-                <label for="end-frame">End frame</label>
-                <span class="value-controls">
-                  <span class="numeric-value"
-                    ><input
-                      id="end-frame-value"
-                      type="number"
-                      min="2"
-                      max="2"
-                      step="1"
-                      value="2"
-                      data-slider-value="end-frame"
-                      aria-label="End frame number"
-                      title="Enter an exact end frame"
-                  /></span>
-                  <button
-                    type="button"
-                    class="value-reset"
-                    data-reset-slider="end-frame"
-                    aria-label="Reset end frame to destination limit"
-                    title="Reset end frame to destination limit"
-                  >
-                    <svg aria-hidden="true"><use href="#i-rotate" /></svg>
-                  </button>
-                </span>
+              <div class="speed-control">
+                <div class="control-label">
+                  <label for="speed">Speed</label>
+                  <span class="value-controls">
+                    <span class="numeric-value"
+                      ><input
+                        id="speed-value"
+                        type="number"
+                        min="50"
+                        max="150"
+                        step="1"
+                        value="100"
+                        data-slider-value="speed"
+                        aria-label="Animation speed percent"
+                        title="100% is original speed"
+                      /><span aria-hidden="true">%</span></span
+                    >
+                    <button
+                      type="button"
+                      class="value-reset"
+                      data-reset-slider="speed"
+                      aria-label="Reset animation to original speed"
+                      title="Reset speed to 100%"
+                    >
+                      <svg aria-hidden="true"><use href="#i-rotate" /></svg>
+                    </button>
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  id="speed"
+                  min="50"
+                  max="150"
+                  step="1"
+                  value="100"
+                  aria-describedby="speed-hint"
+                />
+                <p id="speed-hint" class="muted stretch-hint">Slower ← 100% original → Faster</p>
               </div>
-              <input type="range" id="end-frame" min="2" max="2" step="1" value="2" hidden />
               <p id="animation-range-summary" class="animation-range-summary">Frames 1–2 · 0.2 s</p>
               <button id="reset-animation-trim" class="button small full-width">Reset trim</button>
             </fieldset>
+          </section>
+          <div class="canvas-caption">
+            <span id="canvas-instruction"
+              >PNG, JPG, GIF, WebP, AVIF or MP4 · Up to 100&nbsp;MB</span
+            >
+            <span id="preview-resolution" hidden></span>
+          </div>
+          <section class="size-comparison" aria-label="Original and export file sizes">
+            <div class="comparison-item">
+              <canvas
+                id="original-thumbnail"
+                width="64"
+                height="64"
+                aria-label="Original artwork"
+                hidden
+              ></canvas>
+              <div><span>Original file</span><strong id="original-bytes">—</strong></div>
+            </div>
+            <span class="comparison-arrow" aria-hidden="true">→</span>
+            <div class="comparison-item">
+              <div>
+                <span id="result-size-label">Export</span><strong id="result-bytes">—</strong>
+              </div>
+            </div>
+            <p id="size-change" role="status">Import a file to compare sizes.</p>
           </section>
           <div id="source-info" class="source-info">
             <span class="file-symbol"
@@ -799,6 +842,37 @@
         </aside>
       </div>
     </main>
+    <dialog id="preset-dialog" class="import-dialog" aria-labelledby="preset-title">
+      <form class="import-dialog-card" id="preset-form">
+        <div class="import-dialog-heading">
+          <div>
+            <h2 id="preset-title">Editing presets</h2>
+            <p>
+              Reuse framing, appearance and speed across destinations. Files and trim ranges stay
+              separate.
+            </p>
+          </div>
+          <button type="button" class="dialog-close" id="close-presets" aria-label="Close presets">
+            ×
+          </button>
+        </div>
+        <label for="preset-name">Save current settings</label>
+        <div class="preset-actions">
+          <input id="preset-name" maxlength="40" placeholder="Preset name" required /><button
+            class="button primary"
+          >
+            Save
+          </button>
+        </div>
+        <label for="preset-list">Saved presets</label>
+        <select id="preset-list"></select>
+        <div class="preset-actions">
+          <button type="button" id="delete-preset" class="button quiet">Delete</button
+          ><button type="button" id="apply-preset" class="button primary">Apply</button>
+        </div>
+        <p class="link-import-status" role="status" id="preset-status"></p>
+      </form>
+    </dialog>
     <dialog id="import-dialog" class="import-dialog" aria-labelledby="import-dialog-title">
       <form method="dialog" class="import-dialog-card" novalidate>
         <div class="import-dialog-heading">

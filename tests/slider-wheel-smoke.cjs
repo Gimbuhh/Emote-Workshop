@@ -25,15 +25,22 @@ const assert = require('node:assert/strict');
         assert.equal(await page.locator(`#${key}-value`).inputValue(), String(expected));
         assert.equal(await page.evaluate(() => window.scrollY), scrollBefore);
       };
-      assert.equal(await value('zoom'), '90');
-      await scroll('zoom', -120, 91);
+      assert.equal(await value('zoom'), '100');
+      await scroll('zoom', -120, 101);
       assert.equal(
         await page.locator('#zoom').evaluate((el) => el === document.activeElement),
         false,
       );
-      await scroll('zoom', 120, 90);
+      await scroll('zoom', 120, 100);
       await scroll('width', -100, 101);
       await page.click('#undo');
+      assert.equal(await value('width'), '100');
+      await page.click('#editor-canvas');
+      assert.equal(await page.isEnabled('#redo'), true, 'Focusing the canvas preserves redo');
+      await page.locator('#width').focus();
+      await page.keyboard.press('Control+y');
+      assert.equal(await value('width'), '101');
+      await page.keyboard.press('Control+z');
       assert.equal(await value('width'), '100');
       await page.click('#redo');
       assert.equal(await value('width'), '101');
@@ -55,12 +62,12 @@ const assert = require('node:assert/strict');
       });
       assert.deepEqual(
         trackpad.map((step) => step.value),
-        ['90', '90', '90', '91'],
+        ['99', '99', '99', '100'],
       );
       assert(trackpad.every((step) => step.prevented));
       await page.click('#platform-twitch');
-      assert.equal(await value('zoom'), '90', 'Destination settings stay independent');
-      await scroll('zoom', -120, 91);
+      assert.equal(await value('zoom'), '100', 'Destination settings stay independent');
+      await scroll('zoom', -120, 101);
       await page.click('#platform-discord');
       assert.equal(await value('width'), '101');
       await page.click('#auto-fill');

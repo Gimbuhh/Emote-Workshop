@@ -1,66 +1,77 @@
 # Emote Workshop
 
-A browser-based emote editor for Twitch, Discord, and 7TV.
+Turn an image, animation or MP4 into emotes for Discord, Twitch and 7TV. Frame the artwork once per destination, check how it looks in chat, then download individual files or a ZIP.
 
-## How to use
+**[Open the editor](https://emotes.gimba.uk)** · [Download the standalone HTML](https://github.com/Gimbuhh/Emote-Workshop/releases/latest/download/Emote.Workshop.html) · [What's new in v1.7](release-notes/1.7.md)
 
-1. **[Open Emote Workshop](https://emotes.gimba.uk)** in Chrome or Edge.
-2. Import an image, animation, MP4, 7TV emote link, or Twitter/X GIF or video post — or choose **Try sample**.
-3. Select Twitch, Discord, or 7TV and adjust the framing while checking the live previews.
-4. Use **Compare** to inspect the original beside the converted file, including its format and size.
-5. Enter a file name and export the current destination or every destination at once.
+Use Chrome or Edge. Local files stay on your device, and the standalone editor works offline. Link imports need an internet connection.
 
-Media is processed on your device; no account or upload is required. For a fully offline local-file workflow, [download the standalone HTML](https://github.com/Gimbuhh/Emote-Workshop/releases/latest/download/Emote.Workshop.html) and open it in Chrome or Edge. Link imports need an internet connection.
+![Emote Workshop v1.7 in Split view with a wizard cat, a 128×128 Discord emoji export and a chat preview](docs/images/emote-workshop-v1.7.png)
 
-**Twitter/X post import:** Choose **Import media** and paste a public `x.com` or `twitter.com` post into **Twitter/X GIF or video link**. This works on the website and in **Emote Workshop.html**, without installing or running a local server. Twitter serves GIFs as MP4; the editor imports the animation and can export it as GIF for Twitch or Discord emoji, or with the 7TV **GIF** export option. The importer prefers a GIF attachment, otherwise the first video, and picks its highest-quality available MP4. A `/video/N` or `/photo/N` suffix selects that attachment. Private, deleted, restricted, and some public posts do not expose downloadable media through public embeds. A direct `https://video.twimg.com/…mp4` link or saved MP4 is the fallback.
+## Make your first emote
 
-Post links use `https://emotes.gimba.uk/api/twitter` to find the MP4 URL because Twitter's public embed endpoint blocks browser access from other sites. Only the public post ID and optional attachment number are sent to this service. The browser downloads the media directly from Twitter and processes it on your device. Direct MP4 links bypass the resolver; saved-file imports work fully offline.
+1. Choose **Try sample**, drop a file on the canvas or paste an image. **Import media** also accepts 7TV and Twitter/X links.
+2. Select a destination. Drag the artwork to position it, scroll over the canvas to zoom, or use the arrow keys to nudge it.
+3. Check **In chat** on dark and light backgrounds. If the face looks too small, try **Ignore transparent margins** and increase **Scale**.
+4. Open **Compare** to inspect the actual export. **Split view** lets you drag a divider across the framed preview and the exported image at the same scale.
+5. Enter a file name. Export the selected destination or choose **All destinations** for a ZIP.
 
-![Emote Workshop v1.6 comparing a 256-pixel Discord emoji export](docs/images/emote-workshop-v1.6.png)
+## Choose an export
 
-## What it makes
+| Destination     | Dimensions                              | Still / animated  | File limit                                   |
+| --------------- | --------------------------------------- | ----------------- | -------------------------------------------- |
+| Discord emoji   | 128×128 recommended, 256×256 optional   | PNG / GIF         | Under 256 KB                                 |
+| Discord sticker | 320×320                                 | PNG / APNG        | 512 KB                                       |
+| Twitch pack     | 112×112, 56×56 and 28×28                | PNG / GIF         | 100 KB per PNG, 512 KB and 60 frames per GIF |
+| 7TV             | Up to 1000×1000, preserving proportions | AVIF, WebP or GIF | 7 MB                                         |
 
-Import PNG, JPEG, GIF, WebP, AVIF, or MP4 (animated sources supported), or paste a 7TV emote page/CDN link to import one of its 1x–4x renditions. The largest 4x AVIF is the default, with WebP, GIF, and PNG available when the emote provides them. Then pick a destination, adjust framing, and export:
+**Which Discord size should I use?** Start with **128 × 128**. [Discord recommends uploads up to 128×128](https://support.discord.com/hc/en-us/articles/360041139231-How-to-Add-Emojis-on-Discord) and displays emoji at 32×32. A **256 × 256** copy gives you a larger file to reuse locally, but it does not make the emoji appear larger in chat. Both sizes share the same file limit, so 128×128 usually leaves more room for animation.
 
-- **Twitch** manual-upload packs at 112×112, 56×56, and 28×28, with animated exports limited to 512 KB and 60 frames
-- **Discord** emoji at 128×128 or 256×256 and stickers at 320×320
-- **7TV** up to 1000×1000 and 7 MB, preserving aspect ratio without upscaling, with an AVIF-first export preference plus WebP and GIF choices
+**Why did I get WebP instead of AVIF?** 7TV defaults to AVIF. If the browser cannot encode the requested format, the editor tries WebP and then GIF. Animated AVIF requests usually produce WebP. The export panel shows the actual format and file size before download.
 
-The editor keeps separate framing for each destination, with undo/redo, drag or keyboard positioning, center snapping, rotation, flip, fit/fill, transparent-margin trimming, width/height stretching, outlines, and brightness. Hover over a slider and scroll up to increase its value or down to decrease it. Percentage sliders move by one percentage point per mouse-wheel notch; rotation and outline use their displayed step. Trackpad scrolling accumulates into small steps. **Keep canvas filled** can update Scale automatically while Width or Height changes.
+## Refine the result
 
-For animation, use the filmstrip to resize or drag the selected frame range, adjust playback speed, and preview the canvas independently from the chat example. The full selected duration is retained when the destination's file-size and frame-count limits allow it; longer animations are sampled progressively when needed instead of being cut off at five seconds. Twitch and Discord emoji animations export as GIF, Discord sticker animations export as APNG, and their static sources export as PNG.
+- **Framing** stays separate for each destination. **Fit** centers the artwork at 100% without cropping. Adding an outline to fitted artwork reduces **Scale** to make room. Removing the outline restores 100%. Manual zoom and **Keep canvas filled** take priority over automatic outline adjustments. **Fill** can crop the edges. **Keep canvas filled** adjusts scale as you change width or height. Scroll over a slider for small adjustments or type an exact value.
+- **Appearance → Sharpen export** increases local contrast at the final resolution. Try it on soft details and leave it off for noisy images or crisp line art. Check **Compare → Actual size** to judge the result without enlargement.
+- **Timeline** appears below the canvas for animations. Drag the handles to trim, or drag the selection to move it. **Seek** pauses on a frame. Use the arrow keys to step through the selection. The canvas and chat preview have independent playback controls.
+- **Split view** uses the first selected frame for animations and the largest file for Twitch packs. Turn it off to compare the original with the export side by side, or switch between them on a phone.
+- **Settings → Presets** saves framing, appearance and playback speed in this browser. Apply a preset to another file or destination and undo it in one step. Files, names, trim ranges and export formats stay separate. The website and local HTML may use separate storage.
 
-For 7TV, AVIF is the default preference, WebP and GIF can be selected directly, and the produced format is always shown before download. Current Chrome and Edge releases do not expose animated AVIF encoding to web applications, so animated AVIF requests automatically fall back to animated WebP and then GIF while preserving timing and transparency. Still-image AVIF is used when the browser can encode it; otherwise it follows the same fallback order.
+If an animation exceeds a destination's limits, the editor can reduce color precision or sample fewer frames while preserving the selected duration. Shorten the range if the motion loses too much detail.
 
-The original and converted formats, file sizes, dimensions, and destination limits are checked before download. **Compare** shows the untouched source and actual converted output side by side on larger screens, with an Original/Converted switch on mobile. All media processing is local. The content security policy permits user-initiated media downloads from 7TV and Twitter's media CDNs and requests to the hosted post resolver; saved-file workflows remain fully offline. Following an explicit GitHub link leaves the offline editor.
+## Import files and links
 
-The large editing canvas shows more detail than a small emote export can retain. Use **Compare** to inspect the actual exported file: **Actual size** shows it without enlargement, and turning that off enlarges it for inspection. **In chat** previews its message size. Discord emoji default to 128×128; choose **Emoji size → 256 × 256** to try a larger export. Both sizes must remain under 256 KB, and Discord may resize the uploaded image. Fine text and facial details from large source images may be lost; crop around the important artwork or use a 320×320 sticker when a larger image is needed. PNG exports preserve full color and transparency without lossy compression.
+Local imports support PNG, JPEG, GIF, WebP, AVIF and MP4 up to 100 MB.
 
-Choose **Try sample** to try it with the included sample artwork.
+**7TV** accepts an emote page or CDN link. Choose a 1× to 4× rendition. The default is 4× AVIF. WebP, GIF and PNG are available when the emote provides them.
+
+**Twitter/X** accepts public posts and direct `video.twimg.com` MP4 links. The importer prefers a GIF attachment, then the first video, and selects the highest-quality available MP4. A `/video/N` or `/photo/N` suffix selects a specific attachment. If a post is unavailable, try a direct MP4 link or a saved file.
+
+Post imports send the public post ID and optional attachment number to `https://emotes.gimba.uk/api/twitter`. Your browser downloads the media directly from Twitter. Direct MP4 links bypass the resolver.
 
 ## Development
 
-Requirements: Node.js 22+, and for the independent GIF verification Python 3.12+ with Pillow.
+Use Node.js 22 or newer and Chrome. To use Edge instead, set `CHROME_PATH` to its executable. Independent GIF checks require Python 3.12 or newer and Pillow.
 
-```text
+```sh
 npm ci
-npm run build      # rebuild the standalone HTML and hosted Worker
-npm run check      # syntax, formatting, offline-build freshness
-npm test           # full test suite
-npm run test:gif:verify  # independent GIF verification (needs Python + Pillow)
+npm run build
+npm run check
+npm test
+python -m pip install -r requirements-dev.txt
+npm run test:gif:verify
 ```
 
-- `dist/` contains authored editor source, except for generated `dist/server/` — commit source changes and leave `dist/server/` ignored.
-- **Emote Workshop.html** is generated but intentionally committed; rebuild it whenever the authored editor changes.
-- Open `dist/index.html` in Chrome or Edge to preview authored editor changes locally. Public post imports use the hosted resolver.
-- `site-worker.mjs` is the hosted entrypoint source, and `twitter-import.mjs` resolves public post metadata. `npm run build` generates the deployable Worker under `dist/server/` without adding runtime dependencies.
-- `npm run format` formats; browser tests use an installed Chrome (`npx playwright install chrome`).
-- The GitHub Actions workflow runs these checks and release metadata verification on pushes and pull requests.
+Open `dist/index.html` to preview local changes. Edit the source in `dist/` and run `npm run build` to regenerate the tracked **Emote Workshop.html** and the ignored hosted build in `dist/server/`.
 
-## Project policies
+| Source                                  | Responsibility                         |
+| --------------------------------------- | -------------------------------------- |
+| `dist/app.js`                           | Editing, playback and export controls  |
+| `dist/engine.js`                        | Media decoding, rendering and encoding |
+| `dist/imports.js`                       | File selection and link imports        |
+| `dist/workspace.js`                     | Presets and split comparisons          |
+| `site-worker.mjs`, `twitter-import.mjs` | Hosted editor and public post resolver |
 
-- [Contributing](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
-- [Release process](docs/releasing.md)
-- [Artwork and third-party assets](ASSETS.md)
-- [MIT license](LICENSE)
+Run `npm run format` to format changes and `npm run docs:screenshot` to refresh the screenshot. See the [release process](docs/releasing.md) for version checks.
+
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Artwork and third-party assets](ASSETS.md) · [MIT license](LICENSE)

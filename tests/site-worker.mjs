@@ -76,7 +76,11 @@ assert.equal(build.status, 0, build.stderr);
 const { default: built } = await import('../dist/server/index.js');
 for (const [path, source, type] of [
   ['/', 'dist/index.html', 'text/html'],
-  ['/app.js', 'dist/app.js', 'text/javascript'],
+  ...['app', 'engine', 'imports', 'workspace', 'sample'].map((name) => [
+    '/' + name + '.js',
+    'dist/' + name + '.js',
+    'text/javascript',
+  ]),
   ['/assets/glorp-64.png', 'dist/assets/glorp-64.png', 'image/png'],
 ]) {
   const asset = await built.fetch(new Request(`https://emotes.gimba.uk${path}`));

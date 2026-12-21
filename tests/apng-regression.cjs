@@ -91,7 +91,7 @@ const assert = require('node:assert/strict');
             decodedContext.clearRect(0, 0, width, height);
             decodedContext.drawImage(decoded, 0, 0);
             const moving = decodedContext.getImageData(32 + index * 6, 160, 1, 1).data,
-              expectedMoving = index % 2 ? 255 : 16;
+              expectedMoving = index % 2 ? 255 : 17;
             pixelsOkay &&=
               moving[0] === expectedMoving &&
               moving[1] === expectedMoving &&
@@ -108,8 +108,7 @@ const assert = require('node:assert/strict');
                 restored = decodedContext.getImageData(restoredX, 160, 1, 1).data,
                 sourceAt = (160 * width + restoredX) * 4;
               for (let channel = 0; channel < 3; channel++) {
-                const source = pixels.data[sourceAt + channel],
-                  expected = Math.min(255, Math.round(source / 8) * 8);
+                const expected = pixels.data[sourceAt + channel];
                 pixelsOkay &&= restored[channel] === expected;
               }
               pixelsOkay &&= restored[3] === 255;
