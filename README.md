@@ -16,7 +16,7 @@ Media is processed on your device; no account or upload is required. For a fully
 
 Post links use `https://emotes.gimba.uk/api/twitter` to find the MP4 URL because Twitter's public embed endpoint blocks browser access from other sites. Only the public post ID and optional attachment number are sent to this service. The browser downloads the media directly from Twitter and processes it on your device. Direct MP4 links bypass the resolver; saved-file imports work fully offline.
 
-![Emote Workshop 1.6 comparing a 256-pixel Discord emoji export](docs/images/emote-workshop-v1.6.png)
+![Emote Workshop v1.6 comparing a 256-pixel Discord emoji export](docs/images/emote-workshop-v1.6.png)
 
 ## What it makes
 
