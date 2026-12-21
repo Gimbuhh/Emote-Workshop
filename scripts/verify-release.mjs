@@ -34,9 +34,9 @@ assert(existsSync(resolve(root, notesPath)), `${notesPath} is missing.`);
 
 const changelog = read('CHANGELOG.md');
 const changelogHeading = changelog.match(
-  new RegExp(`^## ${displayVersion.replaceAll('.', '\\.')} - (\\d{4}-\\d{2}-\\d{2})$`, 'm'),
+  new RegExp(`^## v${displayVersion.replaceAll('.', '\\.')} - (\\d{4}-\\d{2}-\\d{2})$`, 'm'),
 );
-assert(changelogHeading, `CHANGELOG.md has no dated ${displayVersion} entry.`);
+assert(changelogHeading, `CHANGELOG.md has no dated v${displayVersion} entry.`);
 assert(
   changelog.includes(`Package version: \`${version}\`; Git tag: \`${tag}\`.`),
   `CHANGELOG.md does not bind ${version} to ${tag}.`,
