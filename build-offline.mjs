@@ -28,7 +28,14 @@ async function verifiedInput(name, encoding) {
 }
 let html = await verifiedInput('index.html', 'utf8');
 const hashes = [];
-for (const file of ['vendor/jszip.min.js', 'sample.js', 'engine.js', 'app.js']) {
+for (const file of [
+  'vendor/jszip.min.js',
+  'sample.js',
+  'engine.js',
+  'imports.js',
+  'workspace.js',
+  'app.js',
+]) {
   // HTML parsing normalizes line endings before CSP checks inline content.
   const code = (await verifiedInput(file, 'utf8'))
     .replace(/\r\n?/g, '\n')

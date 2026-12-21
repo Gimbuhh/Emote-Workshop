@@ -85,7 +85,7 @@ const context = {
   },
   $: (id) => elements[id],
   animationRange: () => range,
-  fresh: () => ({ trim: false, zoom: 90, stretch: 100, speed: 100 }),
+  fresh: () => ({ trim: false, zoom: 100, stretch: 100, speed: 100 }),
   document: { createElement: () => new Element() },
   URL: {
     createObjectURL: () => `blob:${requests.length}`,

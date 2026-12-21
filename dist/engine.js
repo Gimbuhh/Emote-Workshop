@@ -28,6 +28,7 @@ function drawArtwork(ctx, image, state, side, bounds, makeCanvas, height = side)
   if (state.outline > 0) {
     const mask = makeCanvas(side, height),
       m = mask.getContext('2d');
+    m.imageSmoothingQuality = 'high';
     place(m);
     m.globalCompositeOperation = 'source-in';
     m.fillStyle = state.color;
@@ -659,8 +660,7 @@ function imageWorker() {
     if (!colors.length) colors.push([0, 0, 0]);
     const table = new Uint8Array(3 * 2 ** Math.max(1, Math.ceil(Math.log2(colors.length + 1)))),
       lookup = new Uint8Array(32768);
-    colors.forEach((color, i) => table.set(color, (i + 1) * 3));
-    for (let bin = 0; bin < lookup.length; bin++) {
+    function closest(bin) {
       const r = histogram[bin] ? channel(bin, 0) : ((bin >> 10) & 31) * 8 + 4,
         g = histogram[bin] ? channel(bin, 1) : ((bin >> 5) & 31) * 8 + 4,
         b = histogram[bin] ? channel(bin, 2) : (bin & 31) * 8 + 4;
@@ -674,7 +674,25 @@ function imageWorker() {
           best = i;
         }
       }
-      lookup[bin] = best + 1;
+      return best;
+    }
+    // Refine median-cut centroids against their actual nearest-color assignments.
+    // Weight each bin by pixel count and leave the transparent index untouched.
+    if (bins.length > colors.length) {
+      const clusters = colors.map(() => [0, 0, 0, 0]);
+      for (const bin of bins) {
+        const cluster = clusters[closest(bin)];
+        for (let c = 0; c < 3; c++) cluster[c] += sums[c][bin];
+        cluster[3] += histogram[bin];
+      }
+      clusters.forEach((cluster, i) => {
+        if (cluster[3])
+          for (let c = 0; c < 3; c++) colors[i][c] = Math.round(cluster[c] / cluster[3]);
+      });
+    }
+    colors.forEach((color, i) => table.set(color, (i + 1) * 3));
+    for (let bin = 0; bin < lookup.length; bin++) {
+      if (stride > 1 || histogram[bin]) lookup[bin] = closest(bin) + 1;
     }
     return { table, lookup };
   }
@@ -1076,15 +1094,131 @@ function imageWorker() {
       step = Math.max(1, Math.ceil(complete.selected.length / allowedFrames));
     return step === 1 ? complete : selectedAnimation(preset.duration, step, range, speed);
   }
+  // Scale the Lanczos window with the reduction ratio, so frequencies above
+  // the output Nyquist limit are suppressed even for very small emotes.
+  function filterWeights(input, output) {
+    const scale = input / output;
+    const sinc = (x) => (x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x));
+    return Array.from({ length: output }, (_, i) => {
+      const center = (i + 0.5) * scale - 0.5,
+        start = Math.max(0, Math.ceil(center - 3 * scale)),
+        end = Math.min(input - 1, Math.floor(center + 3 * scale)),
+        weights = new Float32Array(end - start + 1);
+      let sum = 0;
+      for (let j = start; j <= end; j++) {
+        const d = (j - center) / scale;
+        weights[j - start] = sinc(d) * sinc(d / 3);
+        sum += weights[j - start];
+      }
+      for (let k = 0; k < weights.length; k++) weights[k] /= sum;
+      return { start, weights };
+    });
+  }
+  function exportPainter(image, state, w, h) {
+    const src = state.trim ? bounds : { w: image.width, h: image.height },
+      ratio =
+        (Math.max(
+          (src.w * (state.width ?? 100)) / 100 / w,
+          (src.h * (state.stretch ?? 100)) / 100 / h,
+        ) *
+          100) /
+        state.zoom;
+    // Keep scratch space bounded and reuse it across frames. No additional
+    // filtering for native-size artwork or enlargements.
+    const factor = Math.min(ratio, 2048 / Math.max(w, h), animated ? 4 : Infinity);
+    if (factor < 1.2)
+      return (ctx, frame) => drawArtwork(ctx, frame, state, w, bounds, makeCanvas, h);
+    const sw = Math.round(w * factor),
+      sh = Math.round(h * factor),
+      scratch = makeCanvas(sw, sh).getContext('2d', { willReadFrequently: true }),
+      horizontal = filterWeights(sw, w),
+      vertical = filterWeights(sh, h),
+      rows = new Float32Array(w * sh * 4),
+      result = new ImageData(w, h);
+    return (ctx, frame) => {
+      drawArtwork(scratch, frame, state, sw, bounds, makeCanvas, sh);
+      const data = scratch.getImageData(0, 0, sw, sh).data;
+      // Filter premultiplied colors so transparent pixels cannot add dark fringes.
+      for (let y = 0, dst = 0; y < sh; y++)
+        for (const { start, weights } of horizontal) {
+          let r = 0,
+            g = 0,
+            b = 0,
+            a = 0,
+            at = (y * sw + start) * 4;
+          for (let i = 0; i < weights.length; i++, at += 4) {
+            const weight = data[at + 3] * weights[i];
+            r += weight * data[at];
+            g += weight * data[at + 1];
+            b += weight * data[at + 2];
+            a += weight;
+          }
+          rows[dst++] = r;
+          rows[dst++] = g;
+          rows[dst++] = b;
+          rows[dst++] = a;
+        }
+      let dst = 0;
+      for (const { start, weights } of vertical)
+        for (let x = 0; x < w; x++) {
+          let r = 0,
+            g = 0,
+            b = 0,
+            a = 0,
+            at = (start * w + x) * 4;
+          for (let i = 0; i < weights.length; i++, at += w * 4) {
+            const weight = weights[i];
+            r += weight * rows[at];
+            g += weight * rows[at + 1];
+            b += weight * rows[at + 2];
+            a += weight * rows[at + 3];
+          }
+          result.data[dst++] = a > 0 ? r / a : 0;
+          result.data[dst++] = a > 0 ? g / a : 0;
+          result.data[dst++] = a > 0 ? b / a : 0;
+          result.data[dst++] = a;
+        }
+      ctx.putImageData(result, 0, 0);
+    };
+  }
+  // Enhance local contrast only at the destination resolution. Ignore transparent
+  // neighbors and cap the adjustment to avoid bright outlines on hard edges.
+  function exportPixels(ctx, width, height, sharpen) {
+    const image = ctx.getImageData(0, 0, width, height),
+      pixels = image.data;
+    if (!sharpen) return pixels;
+    const source = pixels.slice(),
+      stride = width * 4;
+    for (let y = 1; y < height - 1; y++)
+      for (let x = 1; x < width - 1; x++) {
+        const i = y * stride + x * 4;
+        if (
+          source[i + 3] !== 255 ||
+          source[i - 1] !== 255 ||
+          source[i + 7] !== 255 ||
+          source[i - stride + 3] !== 255 ||
+          source[i + stride + 3] !== 255
+        )
+          continue;
+        for (let c = i; c < i + 3; c++) {
+          const average =
+            (source[c - 4] + source[c + 4] + source[c - stride] + source[c + stride]) / 4;
+          pixels[c] += Math.max(-16, Math.min(16, (source[c] - average) * 0.6));
+        }
+      }
+    ctx.putImageData(image, 0, 0);
+    return pixels;
+  }
   function renderFrames(size, state, preset, range, height = size) {
     const plan = renderPlan(size, height, preset, range, state.speed ?? 100),
       rgba = [];
     checkRenderBudget(size, height, plan.selected.length);
+    const paint = exportPainter(frames[0], state, size, height);
     for (const index of plan.selected) {
       const canvas = makeCanvas(size, height),
         ctx = canvas.getContext('2d', { willReadFrequently: true });
-      drawArtwork(ctx, frames[index], state, size, bounds, makeCanvas, height);
-      const pixels = ctx.getImageData(0, 0, size, height).data;
+      paint(ctx, frames[index]);
+      const pixels = exportPixels(ctx, size, height, state.sharpen);
       if (!visible(pixels))
         throw new Error(
           'The artwork is outside the canvas. Use Center image or Fit to bring it back.',
@@ -1148,6 +1282,7 @@ function imageWorker() {
       attempts =
         mode === 'sticker'
           ? [
+              { step: 1, q: 1 },
               { step: 1, q: 8 },
               { step: 2, q: 8 },
               { step: 2, q: 16 },
@@ -1188,7 +1323,7 @@ function imageWorker() {
                     size,
                     height,
                     frameDelays,
-                    Math.max(0.35, Math.min(0.92, (attempt.p || 128) / 278)),
+                    { 256: 0.96, 128: 0.88, 64: 0.76, 32: 0.58, 16: 0.35 }[attempt.p],
                   ),
                   frames: rgba.length,
                   duration: frameDelays.reduce((a, b) => a + b, 0),
@@ -1266,8 +1401,8 @@ function imageWorker() {
       }
       const canvas = makeCanvas(size, height),
         ctx = canvas.getContext('2d', { willReadFrequently: true });
-      drawArtwork(ctx, frames[0], state, size, bounds, makeCanvas, height);
-      const rgba = ctx.getImageData(0, 0, size, height).data;
+      exportPainter(frames[0], state, size, height)(ctx, frames[0]);
+      const rgba = exportPixels(ctx, size, height, state.sharpen);
       if (!visible(rgba))
         throw new Error(
           'The artwork is outside the canvas. Use Center image or Fit to bring it back.',
@@ -1283,7 +1418,7 @@ function imageWorker() {
         } else {
           blob = await canvas.convertToBlob({
             type: `image/${candidate}`,
-            quality: candidate === 'avif' ? 0.82 : 0.9,
+            quality: candidate === 'avif' ? 0.95 : 1,
           });
           if (blob.type !== `image/${candidate}`) continue;
         }

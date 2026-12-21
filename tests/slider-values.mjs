@@ -57,7 +57,7 @@ class Element {
   }
 }
 const defaults = {
-    zoom: 90,
+    zoom: 100,
     width: 100,
     stretch: 100,
     speed: 100,
@@ -79,7 +79,7 @@ const defaults = {
   buttons = [],
   history = [];
 for (const [key, min, max, step, value] of [
-  ['zoom', 10, 300, 1, 90],
+  ['zoom', 10, 300, 1, 100],
   ['width', 100, 300, 1, 100],
   ['stretch', 100, 300, 1, 100],
   ['speed', 50, 150, 1, 100],
@@ -120,7 +120,10 @@ const context = {
   schedulePreview() {},
   fillZoom: () => 123,
   syncControls: () => {
-    for (const key of Object.keys(defaults)) context.syncSliderValue(key, settings[key]);
+    for (const key of Object.keys(defaults)) {
+      elements[key].value = settings[key];
+      context.syncSliderValue(key, settings[key]);
+    }
   },
   syncTimeline() {},
   document: {
@@ -130,7 +133,7 @@ const context = {
 vm.createContext(context);
 vm.runInContext(
   [
-    section('  function syncSliderValue(', '  function syncControls('),
+    section('  function fitZoom(', '  function syncControls('),
     section('  function clampAnimationRange(', '  function configureAnimation('),
     section('  const trimEdits =', '  // Timeline trim handles.'),
     section("  $('reset-animation-trim').onclick", "  $('outline-color').addEventListener"),
@@ -151,7 +154,7 @@ type('zoom', 96);
 assert.equal(settings.zoom, 96);
 assert.equal(elements.zoom.value, '96');
 assert.equal(history.length, 1);
-assert.equal(history[0].zoom, 90);
+assert.equal(history[0].zoom, 100);
 assert.equal(settings.x, 0.2);
 assert.equal(settings.y, -0.3);
 type('zoom', 110, true);
@@ -213,7 +216,7 @@ buttons[0].dispatchEvent(new Event('click'));
 assert.equal(history.length, count, 'Resetting an unchanged value creates no undo entry');
 context.importing = true;
 type('zoom', 120);
-assert.equal(settings.zoom, 90);
+assert.equal(settings.zoom, 100);
 context.importing = false;
 context.syncAnimationControls();
 assert.equal(elements['start-frame-value'].max, '49');
@@ -280,24 +283,24 @@ for (const lock of ['importing', 'exporting', 'source']) {
   context[lock] = lock === 'source' ? null : true;
   const before = history.length;
   assert.equal(wheel(-120), false);
-  assert.equal(settings.zoom, 90);
+  assert.equal(settings.zoom, 100);
   assert.equal(history.length, before);
   context[lock] = lock === 'source' ? loadedSource : false;
 }
 assert.equal(wheel(-0.5), true);
-assert.equal(settings.zoom, 90);
+assert.equal(settings.zoom, 100);
 assert.equal(wheel(-39.5), true);
-assert.equal(settings.zoom, 90);
+assert.equal(settings.zoom, 100);
 assert.equal(wheel(-39.5), true);
-assert.equal(settings.zoom, 90);
+assert.equal(settings.zoom, 100);
 assert.equal(wheel(-0.5), true);
-assert.equal(settings.zoom, 91);
+assert.equal(settings.zoom, 101);
 assert.equal(wheel(-240), true);
-assert.equal(settings.zoom, 94, 'Fast precision scrolling applies proportional zoom steps');
+assert.equal(settings.zoom, 104, 'Fast precision scrolling applies proportional zoom steps');
 assert.equal(wheel(1000), true);
-assert.equal(settings.zoom, 90);
+assert.equal(settings.zoom, 100);
 assert.equal(wheel(-1, 1), true);
-assert.equal(settings.zoom, 91);
+assert.equal(settings.zoom, 101);
 assert.equal(settings.x, 0.2);
 assert.equal(settings.y, -0.3);
 

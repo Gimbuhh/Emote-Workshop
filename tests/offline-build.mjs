@@ -20,6 +20,8 @@ try {
     'Emote Workshop.html',
     'dist/index.html',
     'dist/styles.css',
+    'dist/imports.js',
+    'dist/workspace.js',
     'dist/app.js',
     'dist/engine.js',
     'dist/sample.js',

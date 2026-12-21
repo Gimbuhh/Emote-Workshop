@@ -1,135 +1,197 @@
 # Changelog
 
-All notable changes to Emote Workshop are documented here. Per-version notes are preserved under `release-notes/`. Dates below follow the repository's version commits.
+## v1.7 - 2026-12-21
+
+You can reuse edits across files, inspect an animation frame by frame and check how much detail survives export.
+
+### Highlights
+
+- **Presets**: The browser saves your framing, appearance and playback speed so you can apply them to another file or destination. One undo restores the previous settings.
+- **Split view**: A draggable divider in **Compare** lines up the editing preview and the exported image at the same scale.
+  - Animations show the first selected frame so playback stays aligned.
+  - Twitch packs show the largest exported image.
+- **Sharpen export**: This optional setting increases contrast in fine details at the final size while protecting transparent edges.
+
+### Canvas & Timeline
+
+- **Fit**: New imports and scale resets use 100% by default. Fitted artwork scales down to make room for an outline and returns to 100% when you remove it.
+- **Workspace layout**: The canvas adapts to the available space, settings sections collapse individually and the timeline sits below the canvas.
+- **Frame seeking**: **Seek** pauses the canvas on a selected frame. The arrow keys step through the selection while the slider has focus.
+
+### Export Quality
+
+- **Small images**: Downscaling reduces false patterns in fine detail, and GIFs reproduce colors more accurately.
+- **Discord emoji**: **Emoji size** marks 128×128 as recommended. The optional 256×256 export uses the same file size limit.
+- **Discord stickers**: The editor tries full-color APNG before reducing color precision to fit the upload limit.
+- **7TV images**: Still images use higher quality settings. Animated WebP exports reduce quality in smaller steps when the first attempt exceeds the size limit.
+
+### Fixes
+
+- **Undo and redo**: Clicking the canvas without moving the artwork preserves redo history. Keyboard shortcuts also work while a slider has focus.
+- **Mobile playback**: Animation controls fit on narrow phone screens.
+
+Package version: `1.7.0`; Git tag: `v1.7`. [Release notes](release-notes/1.7.md).
 
 ## v1.6 - 2026-10-23
 
-### Added
+### Discord Emoji
 
-- Discord emoji offer a choice of 128×128 or 256×256 for PNG and animated GIF exports. Previews, downloads, and all-destination ZIPs use the selected size while retaining the under-256-KB file limit.
+- **Emoji size**: You can switch between 128×128 and 256×256 without changing the framing.
+  - Previews, PNG and GIF downloads, and ZIP files use the selected size.
+  - Both sizes stay under 256 KB. Discord may resize uploaded emoji.
 
-### Changed
+### Export Preview
 
-- **Compare** shows the converted file at **Actual size** by default, with an enlarged view available. Original and converted files both show pixel dimensions, and their headings align with their previews. The editing canvas explains how to check exported detail.
+- **Actual size**: **Compare** opens the export without enlargement. Turning off **Actual size** enlarges it for inspection.
+- **Image dimensions**: The original and converted images show their pixel dimensions above each preview. Tips below the canvas explain where to check export detail and chat size.
 
-### Fixed
+### Fixes
 
-- Discord and Twitch PNG exports no longer show an incorrect **AVIF unavailable** message.
+- **PNG labels**: Static Discord and Twitch exports no longer show an incorrect **AVIF unavailable** warning.
 
 Package version: `1.6.0`; Git tag: `v1.6`. [Release notes](release-notes/1.6.md).
 
 ## v1.5 - 2026-09-30
 
-### Added
+### Slider Controls
 
-- Hover over any adjustment slider and scroll up to increase its value or down to decrease it. Percentage sliders change by one percentage point per mouse-wheel notch; rotation changes by 1° and outline by 0.5 px. Trackpad movement accumulates into small steps, with bounded faster scrolling and the same sensitivity as canvas zoom.
-- Slider scrolling updates the live preview and supports undo/redo, destination-specific settings, and **Keep canvas filled**.
+- **Mouse wheel**: Scrolling up over an adjustment slider increases its value. Scrolling down decreases it.
+  - Scale, width, height, brightness and playback speed change by one percentage point per notch.
+  - Rotation changes by 1° and outline thickness by 0.5 px per notch.
+- **Trackpad gestures**: Small movements accumulate into precise steps. Faster gestures make larger adjustments, with the same sensitivity as canvas zoom.
+- **Live adjustments**: Scrolling over an active slider keeps the page in place and updates the preview. Changes respect **Keep canvas filled** and each destination’s undo and redo history.
 
 Package version: `1.5.0`; Git tag: `v1.5`. [Release notes](release-notes/1.5.md).
 
 ## v1.4 - 2026-09-29
 
-### Added
+### Twitter/X Imports
 
-- **Import media** accepts public Twitter/X GIF and video post links on the website and in the standalone HTML, resolving the best available MP4 for local editing and GIF export without a local server. Attachment suffixes select a specific item; unavailable posts show fallback guidance.
-- Direct `video.twimg.com` MP4 links can be imported on the website and in the standalone HTML file, with a 100 MB limit and download timeout.
+- **Public posts**: **Import media** opens GIFs and videos from public Twitter/X posts on the website and in the standalone editor.
+  - The importer prefers a GIF attachment and downloads the highest-quality available MP4. A `/video/N` or `/photo/N` suffix selects a specific attachment.
+  - Twitter serves GIFs as MP4. You can export the animation as a GIF for Twitch, Discord emoji or 7TV.
+- **Direct MP4 links**: The editor accepts `video.twimg.com` MP4 links up to 100 MB with a 30-second download timeout. A direct link or saved file also works when a post is unavailable.
+- **Local processing**: A hosted service receives only the public post ID and optional attachment number. Your browser downloads the media directly from Twitter and processes it on your device. Direct MP4 links bypass the service, and saved files work offline.
 
 Package version: `1.4.0`; Git tag: `v1.4`. [Release notes](release-notes/1.4.md).
 
 ## v1.3 - 2026-09-21
 
-### Added
-
-- **Import media** accepts 7TV emote page and CDN links and downloads a selected 1x–4x rendition for local editing, with 4x AVIF as the recommended default and WebP, GIF, and PNG options.
-- Animated media imports decode frames in bounded parallel batches and report decode and transparency-analysis progress.
-- 7TV exports have an AVIF-first format selector with explicit WebP and GIF choices. Unsupported animated AVIF encoding falls back to a locally encoded animated WebP, then GIF, and the actual result is shown before download.
-
-### Changed
-
-- Discord and Twitch animation ranges are no longer cut off at five seconds. The exporter preserves the selected duration when it fits, then samples frames and reduces palette detail as needed to meet each destination's file-size and frame-count limits.
-
-### Fixed
-
-- The plus badge in the empty import control is optically centered.
-- The file-name field uses one contained focus ring instead of a wide double border.
-- Framing toggles have padded, rounded hover and active surfaces that no longer stop abruptly at their content edges.
-- Imported animations begin playing as soon as decoding finishes, continue uninterrupted when export preparation completes, and hand over to processed playback only after an edit or explicit interaction.
-- The canvas playback control keeps a fixed width so switching between **Play** and **Pause** no longer shifts the adjacent **Compare** button.
-- Discord stickers use filtered APNG delta frames so localized motion can remain at 320×320 with its full duration while fitting the 512 KB upload limit.
+This release brings 7TV link imports, more export formats and longer animations for Discord and Twitch.
 
 ### Security
 
-- Immediate animation previews now use media reconstructed by the decoding worker with a canonical, validated image type instead of assigning a URL derived directly from the selected file.
+- **Animation previews**: The editor validates the image format and rebuilds the preview from decoded media before playback.
+
+### Highlights
+
+- **7TV imports**: **Import media** opens emote pages and direct CDN links. You can choose a 1× to 4× rendition in AVIF, WebP, GIF or PNG when available. The default is 4× AVIF.
+- **Longer animations**: Discord and Twitch exports can exceed five seconds. The editor keeps the selected duration when possible and reduces frame count or color detail as needed to meet upload limits.
+
+### Imports & Exports
+
+- **Import progress**: Large animations decode in batches. Progress updates show when the editor decodes frames and checks transparency.
+- **7TV formats**: The editor prefers AVIF and lets you choose WebP or GIF directly. If animated AVIF encoding is unavailable, it tries animated WebP and then GIF. The export panel shows the resulting format.
+- **Discord stickers**: APNG files store only the parts that change between frames. Stickers with localized motion can keep their full duration at 320×320 within the 512 KB limit.
+
+### Fixes
+
+- **Continuous playback**: Imported animations start as soon as decoding finishes and keep playing when the export becomes ready. An edit or playback action switches to the processed preview.
+- **Playback controls**: Switching between **Play** and **Pause** keeps **Compare** in place.
+- **Control styling**: The import badge sits in the center, the file name field has a single focus ring and framing toggles highlight the entire control.
 
 Package version: `1.3.0`; Git tag: `v1.3`. [Release notes](release-notes/1.3.md).
 
 ## v1.2 - 2026-09-20
 
-### Added
+You can compare the source with the finished export and control canvas and chat playback independently.
 
-- An optional **Keep canvas filled** framing control dynamically updates Scale when Width or Height changes.
-- A **Compare** mode shows the untouched source beside the actual converted output, with synchronized animation playback and a compact Original/Converted switch on mobile.
-- Original and converted file formats and sizes are shown together, including the percentage saved or added.
-- A labeled GitHub link in the app header opens the Emote Workshop repository.
+### Highlights
 
-### Changed
+- **Compare**: The original and converted images play side by side on desktop. On smaller screens, you can switch between **Original** and **Converted**.
+  - Both previews show the format and file size.
+  - The size comparison shows the percentage saved or added.
+- **Keep canvas filled**: This optional control adjusts scale as you change width or height.
+- **Independent playback**: You can pause the canvas to inspect a frame while the animation continues in chat, or pause chat separately.
 
-- The editor has a cleaner, denser layout with larger control text, clearer supporting copy, and destination-specific Discord, 7TV, and Twitch accents.
-- Canvas animation playback and chat Preview animation playback now have independent controls and state.
-- A selected animation range can be dragged as a single block with mouse, touch, or keyboard controls.
-- Animation speed changes now adjust the end of Discord and Twitch selections in both directions, trimming when slowed and restoring eligible frames when sped up while respecting the five-second limit.
-- Animated AVIF and GIF conversions retain smoother motion where the file-size limit allows and reduce palette detail before dropping additional frames.
-- Precision-trackpad zoom now uses gentler accumulation for slow movement and proportional multi-step zoom for faster gestures, while conventional wheel input remains one step per notch.
+### Animation
 
-### Fixed
+- **Range movement**: You can move the entire selection with a mouse, touch or keyboard without changing its length.
+- **Playback speed**: Slowing down a Discord or Twitch animation trims the selection to five seconds. Speeding it up restores eligible frames.
+- **Smoother motion**: Animated AVIF and GIF conversions reduce color detail before dropping more frames when the file size limit allows.
 
-- 7TV output dimensions are now fitted inside a strict sub-3:1 canvas so wide and tall exports meet the service's upload constraint.
-- The version link now opens the main changelog instead of an invalid release-section URL.
+### Editor
 
-### Documentation
+- **Trackpad zoom**: Slow gestures make finer adjustments and fast gestures cover more ground. A mouse wheel still changes scale by one percentage point per notch.
+- **Layout**: Larger control text, clearer hints and distinct destination colors make the compact workspace easier to scan.
+- **Project links**: The header links to GitHub. The README opens with a guide to the hosted editor and a screenshot of the workflow.
 
-- The README now starts with a website-first usage guide, documents the updated editing workflow, and includes a current screenshot of the working editor.
+### Fixes
+
+- **7TV proportions**: Transparent padding keeps very wide or tall artwork below the 3:1 aspect ratio limit.
+- **Version link**: The version number opens the main changelog directly.
 
 Package version: `1.2.0`; Git tag: `v1.2`. [Release notes](release-notes/1.2.md).
 
 ## v1.1.1 - 2026-09-19
 
-### Added
-
-- A header link showing the exact installed version and opening its matching immutable GitHub Release.
-
-### Changed
-
-- Precision-trackpad scrolling now accumulates small movements before applying a one-point Scale change, while discrete mouse-wheel input remains one step per event.
-
-### Fixed
-
-- Twitch packs now enforce the current manual-upload limits for static and animated emotes, including the 512 KB and 60-frame animated limits.
-- Very long 7TV animations preserve their encoded GIF timing instead of overflowing the format's per-frame delay field.
+This update improves trackpad zoom and keeps large animations within processing and upload limits.
 
 ### Security
 
-- Animation rendering now samples oversized frame plans before allocating output frames, and MP4 handoff validates decoded-frame count, dimensions, total pixels, and timing metadata.
+- **Media limits**: The editor samples oversized animations before rendering and rejects MP4 data with excessive frame counts, dimensions or pixel totals, or invalid frame timing.
+
+### Highlights
+
+- **Trackpad zoom**: Small scroll movements accumulate before scale changes, making precise adjustments easier. A mouse wheel still changes scale by one percentage point per notch.
+- **Version link**: The header shows the installed version and opens its matching GitHub release.
+
+### Fixes
+
+- **Twitch upload limits**: Static PNGs stay within 100 KB. Animated GIFs stay within 512 KB and 60 frames.
+- **7TV timing**: Long GIFs preserve their intended playback timing even when a frame lasts longer than a single GIF delay can represent.
 
 Package version: `1.1.1`; Git tag: `v1.1.1`. [Release notes](release-notes/1.1.1.md).
 
 ## v1.1 - 2026-09-17
 
-### Added
+### Canvas Zoom
 
-- Scroll over the image framing canvas to adjust Scale by one percentage point per vertical wheel event, within the existing 10–300% limits and with per-destination undo/redo support.
-- Canvas instructions and accessible text describing the new scroll-to-zoom control.
+- **Scroll to zoom**: Scrolling up over the canvas increases scale by one percentage point. Scrolling down decreases it. Canvas instructions and accessible labels explain the control.
+  - Zoom stays between 10% and 300%, updates the previews and supports undo and redo for each destination.
+  - Zoom pauses during imports and exports. Horizontal scrolling, Ctrl- or Command-modified gestures and scrolling outside the canvas keep their usual browser behavior.
 
 Package version: `1.1.0`; Git tag: `v1.1`. [Release notes](release-notes/1.1.md).
 
 ## v1.0 - 2026-09-17
 
-### Added
+Emote Workshop turns images and videos into Twitch emotes, Discord emoji and stickers, and 7TV emotes.
 
-- A self-contained offline editor for Twitch emotes, Discord emoji/stickers, and 7TV emotes, with PNG, JPEG, GIF, WebP, AVIF, and MP4 imports.
-- Per-destination framing and undo/redo, drag/keyboard positioning with center guides, Scale, independent Width/Height stretching, rotation, flip, fit/fill, transparent-margin trimming, outlines, and brightness.
-- Animation trimming with a thumbnail timeline, exact frame entry, playback controls, and speed adjustment.
-- Dark/light chat previews, destination-specific PNG/GIF/APNG exports, file dimension/size validation, and ZIP downloads.
-- A deterministic offline build and automated syntax, formatting, packaging, media, and browser tests.
+### Highlights
+
+- **Offline editing**: The standalone HTML opens in Chrome or Edge without installation or a server. Media stays on your device.
+- **Chat previews**: Light and dark backgrounds show how the artwork looks in a message.
+- **Downloads**: You can export one destination or download all destinations in a ZIP. The editor checks dimensions and file sizes before download.
+
+### Editing
+
+- **Media imports**: The editor accepts PNG, JPEG, GIF, WebP, AVIF and MP4 files. You can browse, drag in a file, paste an image or try the included sample.
+- **Framing**: Each destination keeps its own settings and undo history.
+  - Dragging and arrow keys move the artwork. Guides help you snap it to the center.
+  - Scale, fit, fill, rotation, flip and transparent-margin trimming control the crop. Width and height stretch independently from 100% to 300%.
+  - Outlines and brightness adjust the appearance. Numeric fields accept exact values and reset individually.
+- **Animation**: A thumbnail timeline, exact start and end frames, playback controls and speed settings from 50% to 150% let you choose the loop.
+
+### Exports
+
+- **Twitch packs**: Each pack includes 112×112, 56×56 and 28×28 images.
+- **Discord sizes**: Emoji export at 128×128 and stickers at 320×320.
+- **7TV dimensions**: Exports preserve proportions within 1000×1000 pixels and 7 MB.
+- **File formats**: Still images use PNG. Animations use GIF for Twitch, Discord emoji and 7TV, and APNG for Discord stickers.
+
+### Known Limitations
+
+- **Animation length**: Discord and Twitch selections have a five-second limit. 7TV has no five-second cap.
+- **Media support**: Animation and video decoding depend on browser support. Large files may lose frames or color detail to meet processing and upload limits.
 
 Package version: `1.0.0`; Git tag: `1.0`. [Release notes](release-notes/1.0.md).
