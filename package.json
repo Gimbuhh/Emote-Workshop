@@ -29,7 +29,7 @@
     "check": "npm run check:syntax && npm run format:check && npm run check:build"
   },
   "devDependencies": {
-    "playwright": "1.65.1",
+    "playwright": "1.66.1",
     "prettier": "3.10.3"
   }
 }
